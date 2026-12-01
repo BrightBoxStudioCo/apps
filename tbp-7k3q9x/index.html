@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Break Planner</title>
+<meta name="theme-color" content="#2B2A48">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Breaks">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a calm planning tool a manager uses mid-shift
+   IDEA a wall roster board: one lane per break group, the break drawn as a block on the clock
+   PICTURE the timeline of groups across the break window, live as inputs change, with the back-by line
+   COLOUR BrightBox navy #2B2A48 band, eucalyptus #2F5A45 blocks, sage #A2AD8F labels, claret for a clash
+   TYPE Inter 800 for times, Inter 400/600 for text
+   LAYOUT navy band: title, verdict and timeline full width; controls in a calm grid below; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f4,#16172d);--ink:light-dark(#1a1b2e,#ecece6);--soft:light-dark(#5c5d70,#a9aab8);--card:light-dark(#fff,#20213d);--line:light-dark(#e2e2dc,#33345a);--navy:#2B2A48;--euc:#2F5A45;--sage:#A2AD8F;--bad:#c2415a;--in:light-dark(#fff6d6,#2c2b4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px,env(safe-area-inset-right,0px));padding-bottom:max(clamp(22px,4vw,48px),env(safe-area-inset-bottom,0px))}
+.top{background:var(--navy);color:#f2f2ec;padding-top:max(clamp(22px,4vw,48px),calc(env(safe-area-inset-top,0px) + 12px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+h2{font-size:20px;margin:0 0 6px}
+.verdict{font-size:clamp(18px,2.6vw,22px);font-weight:600;margin:10px 0 0;color:#e4eadf}
+.verdict.bad{color:#ffb3c0}
+.board{margin-top:24px}
+.lane{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.who{font-size:14px;color:var(--sage);line-height:1.3}
+.who b{display:block;color:#fff;font-size:16px}
+.tm{display:none}
+.track{position:relative;height:56px;background:#36355a;border-radius:10px}
+.blk{position:absolute;top:0;bottom:0;background:linear-gradient(#4f8a69,var(--euc));border-radius:10px;border:1px solid #6fa486;display:flex;flex-direction:column;justify-content:center;padding:0 10px;overflow:hidden;white-space:nowrap}
+.blk.bad{background:linear-gradient(#d0566d,#8f2238);border-color:#ff9cad}
+.blk b{font-size:16px;color:#fff}.blk span{font-size:13px;color:#dfeadf}
+.axis{position:relative;height:22px;margin-left:calc(7.5em + 12px);font-size:13px;color:var(--sage)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
+.back{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed #ffd84a}
+.legend{font-size:13px;color:var(--sage);margin-top:6px;margin-left:calc(7.5em + 12px)}
+.legend i{display:inline-block;width:14px;border-top:2px dashed #ffd84a;vertical-align:middle;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+.f{margin-bottom:14px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--in);color:var(--ink)}
+.step{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px}
+.step input{text-align:center;font-weight:600}
+button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--euc);border-color:var(--euc);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.seg button[aria-pressed=true]{background:var(--euc);color:#fff;border-color:var(--euc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.out{white-space:pre-wrap;font-size:15px;background:var(--in);border-radius:10px;padding:12px;margin:10px 0}
+footer{color:var(--soft);font-size:13px;margin-top:20px}
+@media(max-width:600px){.on{display:none}.lane{grid-template-columns:6.8em minmax(0,1fr);gap:10px}.axis,.legend{margin-left:calc(6.8em + 10px)}.blk{padding:0}.blk b,.blk span{display:none}.tm{display:block;color:#fff;font-weight:600;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.blk{transition:left .35s ease,width .35s ease}}
+</style>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+  <h1>Team Break Planner</h1>
+  <p class="verdict" id="verdict"></p>
+  <div class="board" id="board"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="presets" id="presets"></div>
+  <div class="grid">
+    <div class="card">
+      <h2>The window</h2>
+      <div class="f"><label for="start">First break can start</label><input id="start" type="time"></div>
+      <div class="f"><label for="back">Everyone back by</label><input id="back" type="time"></div>
+      <div class="f"><label for="gap">Handover gap between groups (min)</label><div class="step"><button data-s="gap" data-d="-5" aria-label="Less">−</button><input id="gap" type="number" min="0" inputmode="numeric"><button data-s="gap" data-d="5" aria-label="More">+</button></div></div>
+    </div>
+    <div class="card">
+      <h2>The team</h2>
+      <div class="f"><label for="size" id="sizeL">Team size</label><div class="step"><button data-s="size" data-d="-1" aria-label="Fewer">−</button><input id="size" type="number" min="1" inputmode="numeric"><button data-s="size" data-d="1" aria-label="More">+</button></div></div>
+      <div class="f"><label for="groups">Break groups</label><div class="step"><button data-s="groups" data-d="-1" aria-label="Fewer">−</button><input id="groups" type="number" min="1" max="6" inputmode="numeric"><button data-s="groups" data-d="1" aria-label="More">+</button></div></div>
+      <div class="f"><label for="names">Names (optional, one per line)</label><textarea id="names" rows="4" placeholder="Leave blank to plan by numbers"></textarea></div>
+    </div>
+    <div class="card">
+      <h2>Break length</h2>
+      <div class="seg f" role="group" aria-label="Break length mode"><button id="mFixed" type="button">Set length</button><button id="mEven" type="button">Share window</button></div>
+      <div class="f" id="lenBox"><label for="len">Minutes each</label><div class="step"><button data-s="len" data-d="-5" aria-label="Shorter">−</button><input id="len" type="number" min="5" inputmode="numeric"><button data-s="len" data-d="5" aria-label="Longer">+</button></div></div>
+      <p class="hint" id="modeHint"></p>
+      <button class="main" id="copy" style="width:100%;margin-top:12px">Copy plan</button>
+      <div class="out" id="out" hidden></div>
+    </div>
+  </div>
+  <footer>Settings are remembered on this device. A planning aid; follow your workplace's own break rules and award.</footer>
+</div></section>
+
+<script>
+{
+const KEY='bb-breaks-v1';
+const presets=[
+  {name:'Café lunch',start:'11:30',back:'14:30',gap:0,size:6,groups:3,len:30,mode:'fixed',names:''},
+  {name:'Night shift ward',start:'00:30',back:'05:00',gap:10,size:8,groups:2,len:60,mode:'even',names:''},
+  {name:'Call centre',start:'12:00',back:'15:00',gap:5,size:20,groups:4,len:30,mode:'fixed',names:''},
+  {name:'Retail store',start:'12:00',back:'15:30',gap:5,size:7,groups:3,len:45,mode:'fixed',names:'Sam\nAlex\nPriya\nJordan\nMia\nLeo\nChris'}
+];
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.start)S={...presets[3]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toMin=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function plan(){
+  const st=toMin(S.start);let bk=toMin(S.back);if(bk<=st)bk+=1440;
+  const W=bk-st,G=clamp(+S.groups||1,1,6),gap=Math.max(0,+S.gap||0),n=Math.max(1,+S.size||1);
+  const maxLen=Math.floor((W-(G-1)*gap)/G);
+  const L=S.mode==='even'?Math.max(0,maxLen):Math.max(1,+S.len||1);
+  const names=S.names.split('\n').map(s=>s.trim()).filter(Boolean);
+  const team=names.length?names.length:n;
+  const groups=[];
+  for(let i=0;i<G;i++){
+    const size=Math.floor(team/G)+(i<team%G?1:0);
+    const s=st+i*(L+gap),e=s+L;
+    const who=names.length?names.filter((_,j)=>j%G===i):[];
+    groups.push({i,size,s,e,who,bad:e>bk});
+  }
+  const end=st+G*L+(G-1)*gap;
+  return {st,bk,W,G,gap,L,maxLen,team,groups,end,fits:end<=bk&&L>0,spare:bk-end};
+}
+
+function render(){
+  const p=plan();
+  for(const k of ['start','back','gap','size','groups','len','names'])if(document.activeElement!==$(k))$(k).value=S[k];
+  $('mFixed').setAttribute('aria-pressed',S.mode==='fixed');$('mEven').setAttribute('aria-pressed',S.mode==='even');
+  $('lenBox').hidden=S.mode==='even';
+  $('size').disabled=!!S.names.trim();$('sizeL').textContent=S.names.trim()?'Team size (counted from names)':'Team size';
+  if(S.names.trim())$('size').value=p.team;
+  $('modeHint').textContent=S.mode==='even'?`Each group gets ${p.L} min, the most that fits before ${fmt(p.bk)}.`:`Longest that fits: ${Math.max(0,p.maxLen)} min each.`;
+  const v=$('verdict');
+  if(p.L<=0){v.textContent=`The window is too short for ${p.G} groups. Fewer groups, a smaller gap or a later back-by time will fix it.`;v.className='verdict bad'}
+  else if(!p.fits){v.textContent=`${p.G} groups of ${p.L} min run ${p.end-p.bk} min past ${fmt(p.bk)}. Try ${Math.max(0,p.maxLen)} min or share the window.`;v.className='verdict bad'}
+  else{v.textContent=`${p.team} people in ${p.G} groups, ${p.L} min each. Everyone's back by ${fmt(p.end)}${p.spare>0?`, ${p.spare} min to spare`:', right on time'}.`;v.className='verdict'}
+  const span=Math.max(p.end,p.bk)-p.st,x=m=>((m-p.st)/span*100).toFixed(2)+'%';
+  const lanes=p.groups.map(g=>`<div class="lane"><div class="who"><b>Group ${g.i+1}</b><span class="tm">${fmt(g.s)}–${fmt(g.e)}</span>${g.size} ${g.size===1?'person':'people'}<span class="on"> · ${p.team-g.size} on</span></div><div class="track"><div class="blk${g.bad?' bad':''}" style="left:${x(g.s)};width:calc(${x(g.e)} - ${x(g.s)})"><b>${fmt(g.s)}–${fmt(g.e)}</b><span>${g.who.length?esc(g.who.join(', ')):p.L+' min'}</span></div><div class="back" style="left:${x(p.bk)}"></div></div></div>`).join('');
+  const ticks=[];const first=Math.ceil(p.st/60)*60;
+  ticks.push(`<span style="left:0">${fmt(p.st)}</span>`);
+  const stepH=span>360?120:60,tw=Math.max(180,$('board').clientWidth-(innerWidth<=600?110:130)),room=62/tw;
+  for(let t=first;t<p.st+span;t+=stepH)if((t-p.st)/span>room&&(p.st+span-t)/span>room)ticks.push(`<span style="left:${x(t)}">${fmt(t)}</span>`);
+  ticks.push(`<span style="left:100%">${fmt(p.st+span)}</span>`);
+  $('board').innerHTML=lanes+`<div class="axis">${ticks.join('')}</div><div class="legend"><i></i>Everyone back by ${fmt(p.bk)}</div>`;
+  $('out').textContent=summary(p);
+}
+function summary(p){
+  return `Break plan · back by ${fmt(p.bk)}\n`+p.groups.map(g=>`Group ${g.i+1}: ${fmt(g.s)}–${fmt(g.e)} (${g.size} ${g.size===1?'person':'people'})${g.who.length?' · '+g.who.join(', '):''}`).join('\n')+(p.fits?'':'\nNote: plan runs past the back-by time.');
+}
+function set(k,v){S[k]=v;save();render()}
+for(const k of ['start','back','gap','size','groups','len','names'])$(k).addEventListener('input',e=>set(k,k==='start'||k==='back'||k==='names'?e.target.value:Math.max(0,+e.target.value||0)));
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.s,min=k==='groups'||k==='size'?1:(k==='len'?5:0),max=k==='groups'?6:999;set(k,clamp((+S[k]||0)+ +b.dataset.d,min,max))}));
+$('mFixed').onclick=()=>set('mode','fixed');$('mEven').onclick=()=>set('mode','even');
+$('presets').innerHTML=presets.map((p,i)=>`<button data-p="${i}">${esc(p.name)}</button>`).join('');
+$('presets').addEventListener('click',e=>{const i=e.target.dataset.p;if(i!=null){S={...presets[i]};save();render()}});
+$('copy').onclick=async()=>{const t=summary(plan());$('out').hidden=false;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy the text below'}setTimeout(()=>$('copy').textContent='Copy plan',2500)};
+render();
+let lastW=0;const ro=new ResizeObserver(()=>{const w=$('board').clientWidth;if(w!==lastW){lastW=w;render()}});ro.observe($('board'));
+}
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
