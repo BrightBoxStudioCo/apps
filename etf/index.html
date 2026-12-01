@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ETF Tracker</title>
+<meta name="theme-color" content="#2B2A48">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ETF Tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a calm money tool for one person
+   IDEA a bank passbook: one big balance up top, entries in a ruled list
+   PICTURE a growth mass of portfolio value climbing month by month, invested line beneath
+   COLOUR BrightBox navy #2B2A48 band, eucalyptus #2F5A45 for growth, sage #A2AD8F on navy, claret for losses
+   TYPE Inter 800 for figures, Inter 400/600 for text
+   LAYOUT navy band with balance + chart full width, then actions, holdings, history; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f4,#16172d);--ink:light-dark(#1a1b2e,#ecece6);--soft:light-dark(#5c5d70,#a9aab8);--card:light-dark(#fff,#20213d);--line:light-dark(#e2e2dc,#33345a);--navy:#2B2A48;--euc:#2F5A45;--sage:#A2AD8F;--up:light-dark(#2F5A45,#8fc2a4);--down:light-dark(#a3283a,#f08a98);--in:light-dark(#fff6d6,#2c2b4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px,env(safe-area-inset-right,0px));padding-bottom:max(clamp(22px,4vw,48px),env(safe-area-inset-bottom,0px))}
+.top{background:var(--navy);color:#f2f2ec;padding-top:max(clamp(22px,4vw,48px),calc(env(safe-area-inset-top,0px) + 12px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+h2{font-size:22px;margin:0 0 12px;letter-spacing:-.01em}
+.sub{color:var(--sage);margin:4px 0 0;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px 24px;margin:22px 0 18px}
+.fl{color:var(--sage);font-size:13px}
+.fv{font-size:clamp(24px,4.5vw,36px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.fv small{font-size:.55em;font-weight:600;color:var(--sage)}
+.fv.big{font-size:clamp(34px,7vw,54px)}
+.goal{height:12px;border-radius:6px;background:#43425f;overflow:hidden;margin-top:6px}
+.goal i{display:block;height:100%;background:var(--sage);border-radius:6px}
+.fig{position:relative;height:clamp(200px,32vw,300px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,sans-serif;fill:#d9dacf;paint-order:stroke;stroke:var(--navy);stroke-width:4px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--euc);border-color:var(--euc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
+button.x{min-height:36px;padding:0 10px;font-size:14px;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--soft);font-weight:600;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+td input{width:6.5em;font:16px Inter,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--in);color:var(--ink);text-align:right}
+.up{color:var(--up)}.down{color:var(--down)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.log .d{color:var(--soft);font-size:13px;grid-column:1;grid-row:2}
+.log .t{grid-column:1;grid-row:1}
+.log .a{grid-column:2;grid-row:1/3}
+.log .x{grid-column:3;grid-row:1/3}
+.more{margin-top:12px;width:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--sage);font-size:13px;margin-top:8px}
+.key b{display:inline-block;width:18px;height:0;border-top:3px solid #c9e3cf;vertical-align:middle;margin-right:6px}
+.key b.i{border-top:2px dashed #A2AD8F}
+.log .a{font-weight:600;white-space:nowrap;text-align:right}
+.note{color:var(--soft);font-size:14px;margin:10px 0 0}
+.sample{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--in);border-radius:12px;padding:10px 14px;margin-top:18px;font-size:15px}
+.sheet{position:fixed;inset:0;background:rgba(10,10,25,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet[hidden]{display:none}
+.panel{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:20px 20px 0 0;padding:22px max(16px,4vw) 26px;max-height:92%;overflow:auto}
+@media(min-width:700px){.sheet{align-items:center}.panel{border-radius:20px}}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.panel input,.panel select,.panel textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--in);color:var(--ink)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pa{display:flex;gap:10px;margin-top:20px}.pa button{flex:1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:10}
+.toast[hidden]{display:none}.toast button{min-height:34px;background:transparent;color:var(--sage);border-color:var(--sage)}
+footer{color:var(--soft);font-size:13px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}.stack td:first-child{grid-column:1/3;font-size:17px}.stack td:first-child::before{content:none}td input{width:5.5em}}
+@media(prefers-reduced-motion:no-preference){.goal i{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+  <h1>ETF Tracker</h1>
+  <p class="sub" id="summary">Your investments at a glance.</p>
+  <div class="figs">
+    <div><div class="fl">Current value</div><div class="fv big" id="fValue">$0</div></div>
+    <div><div class="fl">Total invested</div><div class="fv" id="fCost">$0</div></div>
+    <div><div class="fl">Gain or loss</div><div class="fv" id="fGain">$0</div></div>
+    <div><div class="fl">Distributions</div><div class="fv" id="fDist">$0</div></div>
+  </div>
+  <div class="fl" id="goalText">Goal</div>
+  <div class="goal"><i id="goalBar" style="width:0"></i></div>
+  <div class="fig" id="fig" style="margin-top:22px"><svg id="chart" role="img" aria-label="Portfolio value by month"></svg></div>
+  <div class="key"><span><b></b>Portfolio value</span><span><b class="i"></b>Total invested</span></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="acts">
+    <button class="main" id="bBuy">+ Buy</button>
+    <button id="bDist">+ Distribution</button>
+    <button id="bSnap">Save this month</button>
+    <button id="bSet">Goal</button>
+    <button id="bBack">Backup</button>
+  </div>
+  <div class="sample" id="sampleBar"><span>Showing sample data so you can see how it works.</span><button id="bClear">Clear and start mine</button></div>
+
+  <div class="card">
+    <h2>Holdings</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>ETF</th><th>Units</th><th>Cost</th><th>Price now</th><th>Value</th><th>Gain</th><th>12+ mths</th></tr></thead>
+      <tbody id="hold"></tbody>
+    </table></div>
+    <p class="note">Type today's price from your broker app into "Price now". It's saved on this device.</p>
+  </div>
+
+  <div class="card">
+    <h2>History</h2>
+    <ul class="log" id="log"></ul><button class="more" id="bMore" hidden>Show all</button>
+  </div>
+  <footer><p>General information only. A record-keeping tool, not financial or tax advice. Your data stays in this browser on this device; use Backup to keep a copy.</p></footer>
+</div></section>
+
+<div class="sheet" id="sheet" hidden><form class="panel" id="form"></form></div>
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo" type="button">Undo</button></div>
+
+<script>
+{
+const KEY='bb-etf-v1';
+const iso=d=>d.toISOString().slice(0,10);
+const today=iso(new Date());
+const sample=()=>{
+  const buys=[],snaps=[];
+  const p={DHHF:[35.2,35.9,36.4,35.6,36.8,37.5,37.1,38.0,38.6,38.2,39.1],VAS:[99.5,101.2,100.4,98.9,102.3,103.8,103.1,105.0,104.6,106.2,107.4]};
+  let units={DHHF:0,VAS:0},cost=0;
+  for(let m=0;m<11;m++){
+    const d=`2026-${String(m+1).padStart(2,'0')}-08`;
+    buys.push({id:'b'+m,type:'buy',date:d,code:'DHHF',units:12,price:p.DHHF[m],fee:3});units.DHHF+=12;cost+=12*p.DHHF[m]+3;
+    if(m%3===0){buys.push({id:'v'+m,type:'buy',date:d,code:'VAS',units:4,price:p.VAS[m],fee:3});units.VAS+=4;cost+=4*p.VAS[m]+3}
+    snaps.push({month:d.slice(0,7),invested:+cost.toFixed(2),value:+(units.DHHF*p.DHHF[m]+units.VAS*p.VAS[m]).toFixed(2)});
+  }
+  buys.push({id:'d1',type:'dist',date:'2026-04-02',code:'DHHF',amount:14.8,franking:2.1,reinvest:'Cash',units:0});
+  buys.push({id:'d2',type:'dist',date:'2026-07-02',code:'VAS',amount:22.4,franking:6.9,reinvest:'Reinvested',units:0.21});
+  buys.push({id:'d3',type:'dist',date:'2026-10-02',code:'DHHF',amount:31.5,franking:4.2,reinvest:'Cash',units:0});
+  return {sample:true,goal:20000,goalDate:'2030-12-31',prices:{DHHF:39.1,VAS:107.4},entries:buys,snaps};
+};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.entries))S=sample();
+let undoState=null,showAll=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(n,d=0)=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:d,minimumFractionDigits:d}).format(n||0);
+const pct=n=>(n>=0?'+':'')+(n*100).toFixed(1)+'%';
+const dmy=s=>s.split('-').reverse().join('/');
+const sign=n=>n>=0?'up':'down';
+
+function calc(){
+  const h={};let dist=0;
+  const lastYear=new Date();lastYear.setFullYear(lastYear.getFullYear()-1);
+  for(const e of S.entries){
+    const x=h[e.code]||(h[e.code]={code:e.code,units:0,cost:0,old:0});
+    if(e.type==='buy'){x.units+=+e.units;x.cost+=e.units*e.price+(+e.fee||0);if(new Date(e.date)<lastYear)x.old+=+e.units}
+    else{dist+=+e.amount;if(e.reinvest==='Reinvested'){x.units+=+e.units||0;x.cost+=+e.amount}}
+  }
+  const rows=Object.values(h).sort((a,b)=>a.code.localeCompare(b.code));
+  let cost=0,value=0;
+  for(const r of rows){r.price=S.prices[r.code]||0;r.value=r.units*r.price;cost+=r.cost;value+=r.value}
+  return {rows,cost,value,dist};
+}
+
+function render(){
+  const c=calc(),gain=c.value-c.cost;
+  $('fValue').textContent=money(c.value);
+  $('fCost').textContent=money(c.cost);
+  $('fGain').innerHTML=(gain>=0?'+':'−')+money(Math.abs(gain))+' <small>'+pct(c.cost?gain/c.cost:0)+'</small>';
+  $('fDist').textContent=money(c.dist);
+  const prog=S.goal?Math.min(1,c.value/S.goal):0;
+  $('goalBar').style.width=(prog*100).toFixed(1)+'%';
+  $('goalText').textContent=`Goal ${money(S.goal)} by ${dmy(S.goalDate)} · ${Math.round(prog*100)}% there`;
+  $('summary').textContent=c.rows.length?`You've invested ${money(c.cost)}. It's now worth ${money(c.value)}.`:'Add your first buy to get started.';
+  $('sampleBar').hidden=!S.sample;
+  $('hold').innerHTML=c.rows.length?c.rows.map(r=>{const g=r.value-r.cost;return `<tr><td><b>${esc(r.code)}</b></td><td data-l="Units">${+r.units.toFixed(2)}</td><td data-l="Cost">${money(r.cost)}</td><td data-l="Price now"><input inputmode="decimal" aria-label="Price now for ${esc(r.code)}" data-code="${esc(r.code)}" value="${r.price||''}"></td><td data-l="Value">${money(r.value)}</td><td data-l="Gain" class="${sign(g)}">${pct(r.cost?g/r.cost:0)}</td><td data-l="Held 12+ mths">${+r.old.toFixed(2)}</td></tr>`}).join(''):'<tr><td colspan="7">No holdings yet.</td></tr>';
+  const list=[...S.entries].sort((a,b)=>b.date.localeCompare(a.date));
+  const shown=showAll?list:list.slice(0,6);$('bMore').hidden=list.length<=6;$('bMore').textContent=showAll?'Show fewer':`Show all ${list.length}`;
+  $('log').innerHTML=list.length?shown.map(e=>`<li><span class="d">${dmy(e.date)}</span><span class="t">${e.type==='buy'?`Bought ${+e.units} ${esc(e.code)} at ${money(e.price,2)}`:`${esc(e.code)} distribution · ${esc(e.reinvest)}`}</span><span class="a">${money(e.type==='buy'?e.units*e.price+(+e.fee||0):e.amount,2)}</span><button class="x" data-del="${esc(e.id)}" aria-label="Delete">×</button></li>`).join(''):'<li>Nothing yet. Tap + Buy.</li>';
+  draw();
+}
+
+const svg=$('chart');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight,sn=S.snaps;
+  if(!W||!H)return;
+  if(sn.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Tap "Save this month" each month to grow this chart.</text>`;return}
+  const L=8,R=W<520?14:90,T=30,B=28;
+  const max=Math.max(...sn.map(s=>Math.max(s.value,s.invested)))*1.08;
+  const x=i=>L+i*(W-L-R)/(sn.length-1),y=v=>T+(H-T-B)*(1-v/max);
+  const pv=sn.map((s,i)=>`${x(i).toFixed(1)},${y(s.value).toFixed(1)}`).join(' ');
+  const pi=sn.map((s,i)=>`${x(i).toFixed(1)},${y(s.invested).toFixed(1)}`).join(' ');
+  const mon=m=>new Date(m+'-01').toLocaleDateString('en-AU',{month:'short'});
+  const step=W<520?3:1;
+  const ticks=sn.map((s,i)=>i%step===0||i===sn.length-1?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${mon(s.month)}</text>`:'').join('');
+  const last=sn[sn.length-1],lx=x(sn.length-1);
+  svg.innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f9a7a"/><stop offset="1" stop-color="#2F5A45"/></linearGradient></defs>
+  <polygon points="${L},${H-B} ${pv} ${lx},${H-B}" fill="url(#g)" opacity=".95"/>
+  <polyline points="${pv}" fill="none" stroke="#c9e3cf" stroke-width="2.5"/>
+  <polyline points="${pi}" fill="none" stroke="#A2AD8F" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#55547a"/>
+  <circle cx="${lx}" cy="${y(last.value)}" r="5" fill="#fff"/>
+  <text x="${W<520?lx-10:lx+10}" y="${W<520?y(last.value)-12:y(last.value)+4}" text-anchor="${W<520?'end':'start'}">${money(last.value)}</text>
+  ${ticks}`;
+}
+const ro=new ResizeObserver(draw);ro.observe($('fig'));
+
+function toast(msg){$('tMsg').textContent=msg;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,5000)}
+function change(fn,msg){undoState=JSON.stringify(S);fn();save();render();if(msg)toast(msg)}
+$('tUndo').onclick=()=>{if(undoState){S=JSON.parse(undoState);undoState=null;save();render()}$('toast').hidden=true};
+
+const codes=()=>[...new Set(S.entries.map(e=>e.code))];
+const codeField=()=>`<label for="fCode">ETF code</label><input id="fCode" list="codes" required autocapitalize="characters" placeholder="e.g. DHHF"><datalist id="codes">${codes().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+const forms={
+  buy:{title:'Add a buy',html:()=>`<label for="fDate">Date</label><input id="fDate" type="date" required value="${today}">${codeField()}<div class="row2"><div><label for="fUnits">Units</label><input id="fUnits" type="number" step="any" min="0" required inputmode="decimal"></div><div><label for="fPrice">Price per unit ($)</label><input id="fPrice" type="number" step="any" min="0" required inputmode="decimal"></div></div><label for="fFee">Brokerage ($)</label><input id="fFee" type="number" step="any" min="0" value="0" inputmode="decimal">`,
+    save:()=>{const code=$('fCode').value.trim().toUpperCase(),price=+$('fPrice').value;S.entries.push({id:'e'+Date.now(),type:'buy',date:$('fDate').value,code,units:+$('fUnits').value,price,fee:+$('fFee').value||0});if(!S.prices[code])S.prices[code]=price;return 'Buy added'}},
+  dist:{title:'Add a distribution',html:()=>`<label for="fDate">Date paid</label><input id="fDate" type="date" required value="${today}">${codeField()}<div class="row2"><div><label for="fAmt">Amount ($)</label><input id="fAmt" type="number" step="any" min="0" required inputmode="decimal"></div><div><label for="fFrank">Franking credits ($)</label><input id="fFrank" type="number" step="any" min="0" value="0" inputmode="decimal"></div></div><label for="fRe">Reinvested or cash</label><select id="fRe"><option>Cash</option><option>Reinvested</option></select><label for="fRu">Units received (if reinvested)</label><input id="fRu" type="number" step="any" min="0" value="0" inputmode="decimal">`,
+    save:()=>{S.entries.push({id:'e'+Date.now(),type:'dist',date:$('fDate').value,code:$('fCode').value.trim().toUpperCase(),amount:+$('fAmt').value,franking:+$('fFrank').value||0,reinvest:$('fRe').value,units:+$('fRu').value||0});return 'Distribution added'}},
+  goal:{title:'Your goal',html:()=>`<label for="fGoal">Goal amount ($)</label><input id="fGoal" type="number" min="0" step="any" value="${S.goal}" inputmode="decimal"><label for="fGd">Goal date</label><input id="fGd" type="date" value="${S.goalDate}">`,
+    save:()=>{S.goal=+$('fGoal').value||0;S.goalDate=$('fGd').value||S.goalDate;return 'Goal updated'}},
+  back:{title:'Backup',html:()=>`<p class="note">Copy this text and keep it somewhere safe (Notes or email). To restore, paste a backup in the box and tap Restore.</p><label for="fJson">Your data</label><textarea id="fJson" rows="6">${esc(JSON.stringify(S))}</textarea><button type="button" id="bCopy" style="margin-top:10px;width:100%">Copy backup</button>`,
+    ok:'Restore',save:()=>{const d=JSON.parse($('fJson').value);if(!Array.isArray(d.entries))throw 0;S=d;return 'Backup restored'}}
+};
+let cur=null;
+function open(k){cur=k;const f=forms[k];$('form').innerHTML=`<h2>${f.title}</h2>${f.html()}<div class="pa"><button type="button" id="fCancel">Cancel</button><button class="main" type="submit">${f.ok||'Save'}</button></div>`;$('sheet').hidden=false;$('form').querySelector('input,select,textarea')?.focus();
+  $('fCancel').onclick=close;const cp=$('bCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText($('fJson').value);cp.textContent='Copied'}catch(e){$('fJson').select();cp.textContent='Select all and copy'}}}
+function close(){$('sheet').hidden=true;cur=null}
+$('form').addEventListener('submit',ev=>{ev.preventDefault();try{let msg;change(()=>{msg=forms[cur].save()});toast(msg);close()}catch(e){toast('That backup text could not be read')}});
+$('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')close()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&cur)close()});
+$('bBuy').onclick=()=>open('buy');$('bDist').onclick=()=>open('dist');$('bSet').onclick=()=>open('goal');$('bBack').onclick=()=>open('back');
+$('bSnap').onclick=()=>change(()=>{const c=calc(),m=today.slice(0,7);S.snaps=S.snaps.filter(s=>s.month!==m);S.snaps.push({month:m,invested:+c.cost.toFixed(2),value:+c.value.toFixed(2)});S.snaps.sort((a,b)=>a.month.localeCompare(b.month))},'This month saved to the chart');
+$('bClear').onclick=()=>change(()=>{S={sample:false,goal:S.goal,goalDate:S.goalDate,prices:{},entries:[],snaps:[]}},'Sample cleared');
+$('bMore').onclick=()=>{showAll=!showAll;render()};
+$('log').addEventListener('click',ev=>{const id=ev.target.dataset.del;if(id)change(()=>{S.entries=S.entries.filter(e=>e.id!==id)},'Entry deleted')});
+$('hold').addEventListener('change',ev=>{const c=ev.target.dataset.code;if(c)change(()=>{S.prices[c]=+ev.target.value||0})});
+render();
+}
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
